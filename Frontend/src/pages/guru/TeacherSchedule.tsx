@@ -7,14 +7,16 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  X,
 } from "lucide-react";
 import React from "react";
-import { HARI, toHHMM } from "../../components/common";
+import { HARI, toHHMM, Button } from "../../components/common";
 
-export function TeacherSchedule({ loggedInId, db }: any) {
+export function TeacherSchedule({ loggedInId, db }: { loggedInId: number; db: { mapel: any[]; siswa: any[]; jenjang: any[] } }) {
   const guruId = loggedInId;
   const [selLesson, setSelLesson] = useState<any | null>(null);
   const [teacherLessons, setTeacherLessons] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [weekStart, setWeekStart] = useState(() => {
     const d = new Date();
     const day = d.getDay();
@@ -27,10 +29,12 @@ export function TeacherSchedule({ loggedInId, db }: any) {
   useEffect(() => {
     if (!loggedInId) return;
 
+    setLoading(true);
     fetch(`http://localhost:8080/api/les/guru?id_guru=${loggedInId}`)
       .then((res) => res.json())
       .then((data) => setTeacherLessons(data))
-      .catch((err) => console.error("Gagal mengambil schedule guru:", err));
+      .catch((err) => console.error("Gagal mengambil schedule guru:", err))
+      .finally(() => setLoading(false));
   }, [loggedInId]);
 
   const weekDates = HARI.map((hari, i) => {
@@ -84,80 +88,86 @@ export function TeacherSchedule({ loggedInId, db }: any) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800">My Schedule</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Weekly overview of your confirmed lesson bookings.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<ChevronLeft size={14} />}
-            onClick={prevWeek}
-          >
-            Prev
-          </Button>
-
-          <span className="text-sm font-medium text-slate-700 px-2">
-            Week of {weekLabel}
-          </span>
-
-          <Button variant="secondary" size="sm" onClick={nextWeek}>
-            Next <ChevronRight size={14} />
-          </Button>
-        </div>
-      </div>
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="grid grid-cols-7 divide-x divide-slate-100 border-b border-slate-200">
-          {weekDates.map(({ hari, date }) => (
-            <div key={hari} className="px-3 py-3 text-center">
-              <p className="text-xs text-slate-400 font-medium">
-                {hari.slice(0, 3).toUpperCase()}
-              </p>
-              <p className="text-base font-bold text-slate-700 mt-0.5">
-                {date.getDate()}
+      {loading ? (
+        <div className="flex justify-center items-center h-96 text-slate-500">Loading schedule...</div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-bold text-slate-800">My Schedule</h1>
+              <p className="text-sm text-slate-500 mt-0.5">
+                Weekly overview of your confirmed lesson bookings.
               </p>
             </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 divide-x divide-slate-100 min-h-[280px]">
-          {weekDates.map(({ hari, date }, ci) => {
-            const dayLessons = getLessonsForDay(date, hari);
-            return (
-              <div key={hari} className="p-2 space-y-1.5 min-h-[180px]">
-                {dayLessons.length === 0 && (
-                  <div className="text-xs text-slate-300 text-center mt-6">
-                    —
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<ChevronLeft size={14} />}
+                onClick={prevWeek}
+              >
+                Prev
+              </Button>
+
+              <span className="text-sm font-medium text-slate-700 px-2">
+                Week of {weekLabel}
+              </span>
+
+              <Button variant="secondary" size="sm" onClick={nextWeek}>
+                Next <ChevronRight size={14} />
+              </Button>
+            </div>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="grid grid-cols-7 divide-x divide-slate-100 border-b border-slate-200">
+              {weekDates.map(({ hari, date }) => (
+                <div key={hari} className="px-3 py-3 text-center">
+                  <p className="text-xs text-slate-400 font-medium">
+                    {hari.slice(0, 3).toUpperCase()}
+                  </p>
+                  <p className="text-base font-bold text-slate-700 mt-0.5">
+                    {date.getDate()}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 divide-x divide-slate-100 min-h-[280px]">
+              {weekDates.map(({ hari, date }, ci) => {
+                const dayLessons = getLessonsForDay(date, hari);
+                return (
+                  <div key={hari} className="p-2 space-y-1.5 min-h-[180px]">
+                    {dayLessons.length === 0 && (
+                      <div className="text-xs text-slate-300 text-center mt-6">
+                        —
+                      </div>
+                    )}
+                    {dayLessons.map((les) => {
+                      const mapel = db.mapel.find((m: any) => m.id === les.id_mapel);
+                      const siswa = db.siswa.find((s: any) => s.id === les.id_siswa);
+                      const start = toHHMM(les.tanggal_mulai);
+                      const end = toHHMM(les.tanggal_selesai);
+                      return (
+                        <button
+                          key={les.id}
+                          onClick={() => setSelLesson(les)}
+                          className={`w-full text-left rounded-lg px-2.5 py-2 text-white ${COLORS[ci % COLORS.length]} hover:opacity-90 transition-opacity`}
+                        >
+                          <p className="text-xs font-bold">
+                            {start} – {end}
+                          </p>
+                          <p className="text-xs opacity-75 truncate mt-0.5">
+                            {siswa?.nama}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-                {dayLessons.map((les) => {
-                  const mapel = db.mapel.find((m: any) => m.id === les.id_mapel);
-                  const siswa = db.siswa.find((s: any) => s.id === les.id_siswa);
-                  const start = toHHMM(les.tanggal_mulai);
-                  const end = toHHMM(les.tanggal_selesai);
-                  return (
-                    <button
-                      key={les.id}
-                      onClick={() => setSelLesson(les)}
-                      className={`w-full text-left rounded-lg px-2.5 py-2 text-white ${COLORS[ci % COLORS.length]} hover:opacity-90 transition-opacity`}
-                    >
-                      <p className="text-xs font-bold">
-                        {start} – {end}
-                      </p>
-                      <p className="text-xs opacity-75 truncate mt-0.5">
-                        {siswa?.nama}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
 
       {selLesson &&
         (() => {
