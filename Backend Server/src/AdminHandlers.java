@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 
 public class AdminHandlers {
 
@@ -214,7 +215,7 @@ public class AdminHandlers {
                         ps.setInt(3, idDetail);
                         ps.executeUpdate();
                     }
-                    String sqlJadwal = "UPDATE Jadwal_Kesediaan_Guru SET hari = ?, jam_mulai = ?, jam_selesai = ? WHERE id_jadwal = ?";
+                    String sqlJadwal = "UPDATE Jadwal_Kesediaan_Guru SET hari = ?, jam_mulai = CAST(? AS TIME), jam_selesai = CAST(? AS TIME) WHERE id_jadwal = ?";
                     try (PreparedStatement ps = conn.prepareStatement(sqlJadwal)) {
                         ps.setString(1, hari);
                         ps.setString(2, jamMulai);
@@ -305,7 +306,7 @@ public class AdminHandlers {
         }
     }
 
-    public static class DeleteAdminHandler implements HttpHandler {
+        public static class DeleteAdminHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             ServerUtils.aturCORS(exchange);
@@ -319,17 +320,30 @@ public class AdminHandlers {
                 try {
                     int idAdmin = Integer.parseInt(ServerUtils.ambilNilaiJSON(jsonInput, "id_admin"));
                     try (Connection conn = DatabaseConfig.getConnection()) {
-                        String sql = "DELETE FROM Admin WHERE id_admin = ?";
-                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                            ps.setInt(1, idAdmin);
-                            ps.executeUpdate();
+                        conn.setAutoCommit(false);
+                        try {
+                            try (PreparedStatement ps = conn.prepareStatement("UPDATE Guru SET id_admin = NULL WHERE id_admin = ?")) {
+                                ps.setInt(1, idAdmin);
+                                ps.executeUpdate();
+                            }
+                            try (PreparedStatement ps = conn.prepareStatement("UPDATE Jadwal_Kesediaan_Guru SET id_admin = NULL WHERE id_admin = ?")) {
+                                ps.setInt(1, idAdmin);
+                                ps.executeUpdate();
+                            }
+                            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM Admin WHERE id_admin = ?")) {
+                                ps.setInt(1, idAdmin);
+                                ps.executeUpdate();
+                            }
+                            conn.commit();
+                        } catch (SQLException ex) {
+                            conn.rollback();
+                            throw ex;
                         }
                         ServerUtils.kirimResponJSON(exchange, 200, "{\"status\":\"sukses\", \"message\":\"Admin successfully removed from Database!\"}");
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
-                    String errMsg = e.getMessage();
-                    if (errMsg.contains("REFERENCE") || errMsg.contains("FOREIGN KEY")) {
+                    if (e instanceof SQLException && "23503".equals(((SQLException) e).getSQLState())) {
                         ServerUtils.kirimResponJSON(exchange, 400, "{\"status\":\"gagal\", \"pesan\":\"Cannot delete: This admin is still bound to schedule or teacher data.\"}");
                     } else {
                         ServerUtils.kirimResponJSON(exchange, 500, "{\"status\":\"gagal\", \"pesan\":\"A server error occurred.\"}");
@@ -428,7 +442,7 @@ public class AdminHandlers {
                     String jamSelesai = ServerUtils.ambilNilaiJSON(body, "jam_selesai");
 
                     try (Connection conn = DatabaseConfig.getConnection()) {
-                        String sql = "UPDATE Jadwal_Kesediaan_Guru SET hari = ?, jam_mulai = ?, jam_selesai = ? WHERE id_jadwal = ?";
+                        String sql = "UPDATE Jadwal_Kesediaan_Guru SET hari = ?, jam_mulai = CAST(? AS TIME), jam_selesai = CAST(? AS TIME) WHERE id_jadwal = ?";
                         PreparedStatement ps = conn.prepareStatement(sql);
                         ps.setString(1, hari);
                         ps.setString(2, jamMulai);
@@ -470,7 +484,7 @@ public class AdminHandlers {
         }
     }
 
-    public static class DeleteStudentHandler implements HttpHandler {
+        public static class DeleteStudentHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             ServerUtils.aturCORS(exchange);
@@ -483,18 +497,32 @@ public class AdminHandlers {
                 try {
                     int idSiswa = Integer.parseInt(ServerUtils.ambilNilaiJSON(jsonInput, "id_siswa"));
                     try (Connection conn = DatabaseConfig.getConnection()) {
-                        String sql = "DELETE FROM Siswa WHERE id_siswa = ?";
-                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                            ps.setInt(1, idSiswa);
-                            ps.executeUpdate();
+                        conn.setAutoCommit(false);
+                        try {
+                            try (PreparedStatement ps = conn.prepareStatement(
+                                    "DELETE FROM Detail_Daftar_Les WHERE id_les IN (SELECT id_les FROM Les WHERE id_siswa = ?)")) {
+                                ps.setInt(1, idSiswa);
+                                ps.executeUpdate();
+                            }
+                            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM Les WHERE id_siswa = ?")) {
+                                ps.setInt(1, idSiswa);
+                                ps.executeUpdate();
+                            }
+                            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM Siswa WHERE id_siswa = ?")) {
+                                ps.setInt(1, idSiswa);
+                                ps.executeUpdate();
+                            }
+                            conn.commit();
+                        } catch (SQLException ex) {
+                            conn.rollback();
+                            throw ex;
                         }
                         ServerUtils.kirimResponJSON(exchange, 200, "{\"status\":\"sukses\", \"message\":\"Student successfully removed from Database!\"}");
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
-                    String errMsg = e.getMessage();
-                    if (errMsg.contains("REFERENCE") || errMsg.contains("FOREIGN KEY")) {
-                        ServerUtils.kirimResponJSON(exchange, 400, "{\"status\":\"gagal\", \"pesan\":\"Cannot delete: This student has an active tutoring schedule or history.\"}");
+                    if (e instanceof SQLException && "23503".equals(((SQLException) e).getSQLState())) {
+                        ServerUtils.kirimResponJSON(exchange, 400, "{\"status\":\"gagal\", \"pesan\":\"Cannot delete: This student is still referenced by other data.\"}");
                     } else {
                         ServerUtils.kirimResponJSON(exchange, 500, "{\"status\":\"gagal\", \"pesan\":\"A server error occurred.\"}");
                     }

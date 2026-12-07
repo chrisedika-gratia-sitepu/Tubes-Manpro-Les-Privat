@@ -460,7 +460,6 @@ export function TopBar({
   loggedInName,
 }: {
   role: Role;
-  setRole: (r: Role) => void;
   globalSearch: string;
   setGlobalSearch: (s: string) => void;
   onLogout: () => void;

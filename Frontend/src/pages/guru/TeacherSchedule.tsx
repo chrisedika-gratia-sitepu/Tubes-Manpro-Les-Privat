@@ -12,7 +12,7 @@ import {
 import React from "react";
 import { HARI, toHHMM, Button } from "../../components/common";
 
-export function TeacherSchedule({ loggedInId, db }: { loggedInId: number; db: { mapel: any[]; siswa: any[]; jenjang: any[] } }) {
+export function TeacherSchedule({ loggedInId, db }: { loggedInId: number | null; db: { mapel: any[]; siswa: any[]; jenjang: any[] } }) {
   const guruId = loggedInId;
   const [selLesson, setSelLesson] = useState<any | null>(null);
   const [teacherLessons, setTeacherLessons] = useState<any[]>([]);
