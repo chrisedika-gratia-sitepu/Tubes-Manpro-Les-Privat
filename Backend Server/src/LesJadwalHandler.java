@@ -113,7 +113,7 @@ public class LesJadwalHandler {
                     String jamSelesai = ServerUtils.ambilNilaiJSON(jsonInput, "jam_selesai");
                     int idGuru = Integer.parseInt(ServerUtils.ambilNilaiJSON(jsonInput, "id_guru"));
 
-                    String sql = "INSERT INTO Jadwal_Kesediaan_Guru (id_jadwal, hari, jam_mulai, jam_selesai, id_guru, id_admin) VALUES (?, ?, ?, ?, ?, 1)";
+                    String sql = "INSERT INTO Jadwal_Kesediaan_Guru (id_jadwal, hari, jam_mulai, jam_selesai, id_guru, id_admin) VALUES (?, ?, CAST(? AS TIME), CAST(? AS TIME), ?, 1)";
                     PreparedStatement ps = conn.prepareStatement(sql);
                     ps.setInt(1, idJadwal);
                     ps.setString(2, hari);

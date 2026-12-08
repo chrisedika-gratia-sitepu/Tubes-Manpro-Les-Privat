@@ -125,7 +125,7 @@ export default function App() {
     admins: [] as Admin[]
   });
 
-  useEffect(() => {
+    const loadDb = () => {
     Promise.all([
       fetch("http://localhost:8080/api/guru").then(r => r.json()).catch(() => []),
       fetch("http://localhost:8080/api/siswa").then(r => r.json()).catch(() => []),
@@ -137,22 +137,19 @@ export default function App() {
     ]).then(([guru, siswa, mapel, jenjang, keahlian, jadwal, admins]) => {
       setDb({ guru, siswa, mapel, jenjang, keahlian, jadwal, admins });
     });
-  }, []);
+  };
 
   useEffect(() => {
-    if (loggedInRole === "student" && loggedInId) {
-      fetch(`http://localhost:8080/api/les/siswa?id_siswa=${loggedInId}`)
-        .then((res) => res.json())
-        .then((data) => setActiveLessons(data));
-    }
-  }, [loggedInId, loggedInRole]);
+    loadDb();
+  }, []);
 
-  function handleLogin(role: Role, nama: string, id: number) {
+    function handleLogin(role: Role, nama: string, id: number) {
     setLoggedInRole(role);
     setLoggedInName(nama);
     setLoggedInId(id);
     setAuthScreen(null);
     setPage("dashboard");
+    loadDb();
   }
 
   function handleLogout() {

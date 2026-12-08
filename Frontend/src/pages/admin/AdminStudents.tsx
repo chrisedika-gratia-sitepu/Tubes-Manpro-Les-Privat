@@ -8,6 +8,7 @@ export function AdminStudents({ search, db }: any) {
   const [editItem, setEditItem] = useState<any>(null);
   const [students, setStudents] = useState<any[]>([]);
   const [form, setForm] = useState<any>({});
+  const [jenjang, setJenjang] = useState<any[]>([]);
 
   const loadData = () => {
     fetch("http://localhost:8080/api/siswa")
@@ -18,9 +19,17 @@ export function AdminStudents({ search, db }: any) {
       .catch((err) => console.error("Failed to load students:", err));
   };
 
-  useEffect(() => {
+    useEffect(() => {
     loadData();
+    fetch("http://localhost:8080/api/jenjang")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setJenjang(data);
+      })
+      .catch((err) => console.error("Failed to load jenjang:", err));
   }, []);
+
+  const jenjangList = jenjang.length ? jenjang : (db?.jenjang || []);
 
   const filtered = students.filter((s) =>
     [s.nama, s.email, s.no_hp]
@@ -147,7 +156,7 @@ export function AdminStudents({ search, db }: any) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {filtered.map((s) => {
-              const jenjang = (db?.jenjang || []).find((j: any) => String(j.id) === String(s.id_jenjang));
+              const levelItem = jenjangList.find((j: any) => String(j.id) === String(s.id_jenjang));
               return (
                 <tr key={s.id} className="hover:bg-slate-50 transition-colors group">
                   <td className="px-5 py-3.5 flex items-center gap-3">
@@ -157,7 +166,7 @@ export function AdminStudents({ search, db }: any) {
                   <td className="px-5 py-3.5 text-slate-600">{s.email}</td>
                   <td className="px-5 py-3.5 text-slate-600">{s.no_hp}</td>
                   <td className="px-5 py-3.5">
-                    <Badge label={jenjang?.nama || "Unknown"} variant="default" />
+                    <Badge label={levelItem?.nama || "Unknown"} variant="default" />
                   </td>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -202,7 +211,7 @@ export function AdminStudents({ search, db }: any) {
                   label="Education Level"
                   value={String(form.id_jenjang ?? "")}
                   onChange={(v: string) => setForm((p: any) => ({ ...p, id_jenjang: v }))}
-                  options={(db?.jenjang || []).map((j: any) => ({ value: String(j.id), label: j.nama }))}
+                  options={jenjangList.map((j: any) => ({ value: String(j.id), label: j.nama }))}
                   placeholder="Select educational level"
                   required
                 />

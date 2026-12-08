@@ -4,9 +4,9 @@ import java.sql.SQLException;
 
 public class DatabaseConfig {
 
-    private static final String URL = "jdbc:postgresql://localhost:5432/les-privat"; // sesuaikan dengan SQL kalian
-    private static final String USER = "les-privat";
-    private static final String PASSWORD = "1234567890"; 
+    private static final String URL = "jdbc:postgresql://localhost:5432/lesprivat"; // sesuaikan dengan SQL kalian
+    private static final String USER = "postgres";
+    private static final String PASSWORD = "12345"; 
 
     public static Connection getConnection() throws SQLException {
         try {
