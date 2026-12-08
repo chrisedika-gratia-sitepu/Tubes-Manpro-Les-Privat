@@ -143,13 +143,24 @@ export default function App() {
     loadDb();
   }, []);
 
-    function handleLogin(role: Role, nama: string, id: number) {
+    async function handleLogin(role: Role, nama: string, id: number) {
     setLoggedInRole(role);
     setLoggedInName(nama);
     setLoggedInId(id);
     setAuthScreen(null);
     setPage("dashboard");
     loadDb();
+
+    if (role === "student") {
+      try {
+        const res = await fetch(`http://localhost:8080/api/les/siswa?id_siswa=${id}`);
+        const data = await res.json();
+        setActiveLessons(data);
+      } catch (err) {
+        console.error("Gagal load lessons:", err);
+        setActiveLessons([]);
+      }
+    }
   }
 
   function handleLogout() {
